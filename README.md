@@ -4,11 +4,11 @@ MECHREVO Yilong 15 Pro · GM5HG7A · Ryzen 7 8845H · RTX 4070 Laptop · MT7922
 
 **首个实机基线：2026-12-26。**
 
-**实测环境**为 macOS Tahoe 26.7.5（25G450），Darwin 25.6.0 x86_64，OpenCore 1.0.9 DEBUG，SMBIOS 使用 MacBookPro16,2，与 Windows 双硬盘独立引导。内屏图形加速、亮度调节、无线联网和蓝牙开启已在本机验证。ChatGPT 已通过系统弹窗获得麦克风权限，其他应用仍需分别验证。
+**实测环境**为 macOS Tahoe 26.7.5（25G450），Darwin 25.6.0 x86_64，OpenCore 1.0.9 DEBUG，SMBIOS 使用 MacBookPro16,2，与 Windows 双硬盘独立引导。内屏图形加速、亮度调节、无线联网和蓝牙开启已在本机验证。2026-12-27 补测确认，主账户可通过[隔空投送](#mt7922-隔空投送双向实测)与 iPad 双向传文件。ChatGPT 已通过系统弹窗获得麦克风权限，其他应用仍需分别验证。
 
 这是针对一台机器的配置与诊断记录。仓库仅提供原创文档。蓝牙测试依赖两个本地构建，公开发行版能否达到相同结果尚未验证。已有可启动 EFI 的读者可按下文逐项对照，无法从本仓库直接生成同等 EFI。
 
-**English summary.** On this GM5HG7A running Tahoe 25G450, the RTX 4070 Laptop drove the internal panel with Metal 4. Wi-Fi worked. A local XHC0 routing change brought Bluetooth firmware replies from 1/2 to 2150/2150 in one boot comparison. Bluetooth powered on. Pairing, USB audio and camera streaming remain unverified. ChatGPT obtained microphone consent after a separate two-stage change. This repository contains documentation only.
+**English summary.** On this GM5HG7A running Tahoe 25G450, the RTX 4070 Laptop drove the internal panel with Metal 4. Wi-Fi worked. With AirportMtkWlan 2.4.8, the original macOS account received two photos from an iPad and sent a file back after an AirDrop code exchange in a separate local user session. Persistence across reboots remains untested. A local XHC0 routing change brought Bluetooth firmware replies from 1/2 to 2150/2150 in one boot comparison. Bluetooth powered on. Pairing, USB audio and camera streaming remain unverified. ChatGPT obtained microphone consent after a separate two-stage change. This repository contains documentation only.
 
 ## 硬件与兼容性
 
@@ -18,7 +18,7 @@ MECHREVO Yilong 15 Pro · GM5HG7A · Ryzen 7 8845H · RTX 4070 Laptop · MT7922
 | 独显与内屏 | RTX 4070 Laptop 8 GB，2560 × 1600，240 Hz | Metal 4，桌面流畅，亮度可调，系统显示设置已切换至 240 Hz。外接显示器、核显及混合切换待测 |
 | 核显 | AMD Radeon 780M | 存在，当前采用独显模式；核显加速未经验证 |
 | 存储与引导 | 1 TB Kingston NVMe（macOS）与独立 2 TB Windows 硬盘 | 两套系统分别采用自己的 EFI；macOS 已脱离启动 U 盘启动 |
-| Wi-Fi | MediaTek MT7922 | 已实际联网。隔空投送、接力待测 |
+| Wi-Fi | MediaTek MT7922 | 已联网，已与 iPad 双向实测隔空投送。重启后能否保持、接力功能待测 |
 | 蓝牙 | MT7922，USB 13D3:3585，XHC0 HS05 | 固件加载完成，系统显示 SRS_7922、On，实机可开启。配对、音频、重连待测 |
 | 有线网络 | RealtekRTL8111 | 驱动已加载，未做插线和吞吐测试 |
 | 内置音频 | Senary SN6140（14F1:1F87），NMXAudio 1.0.0 | 输出正常，Internal Analog 有输入信号。应用授权见下文 |
@@ -39,7 +39,7 @@ MECHREVO Yilong 15 Pro · GM5HG7A · Ryzen 7 8845H · RTX 4070 Laptop · MT7922
 | 13–14 | USBToolBox 1.2.0 → UTBMap 1.1，禁用 UTBDefault |
 | 15–19 | VoodooI2CServices → VoodooGPIO 1.1 → VoodooI2C 2.9.1 → VoodooInput 1.1.7 → VoodooI2CHID |
 | 20–23 | VoodooPS2Controller 2.3.8 → PS2Keyboard → PS2Mouse → WhateverGreen 1.7.2 |
-| 24–26 | AirportMtkWlan 2.4.7 → AirportMtkBtFw 2.4.4d4（本地诊断版）→ AirportMtkBtPatcher 2.4.4 |
+| 24–26 | AirportMtkWlan 2.4.8（首测 2.4.7）→ AirportMtkBtFw 2.4.4d4（本地诊断版）→ AirportMtkBtPatcher 2.4.4 |
 
 - ACPI 启用 SSDT-EC、PLUG-ALT、USB-Reset、USBX、XOSI、ALIBFix。核对固件中的 _OSI → XOSI、ALIB → XLIB 重命名与对应 SSDT。无线设备的 _DSM 依赖本机路径，需按目标机器的 ACPI 表重新检查。
 - UEFI 加载 apfs_aligned、HfsPlus、OpenCanopy、OpenRuntime、ResetNvramEntry。存在重置入口并不要求安装时清空 NVRAM。
@@ -116,6 +116,32 @@ MECHREVO Yilong 15 Pro · GM5HG7A · Ryzen 7 8845H · RTX 4070 Laptop · MT7922
 | 固件阶段 | wmt-event 失败 | ok，错误数 0 |
 
 桌面就绪以 kern.boottime 到 ContinueAfterDesktopReady 计，提前约 43.25 秒，不含 BIOS 和 OpenCore。每组只有一次启动，不能将差值全部归因于插件。第 2145–2148 次命令的 OUT 为 499 µs，IN 为 372–375 µs。最后一条命令经过 84 次空读后才收到有效应答，整个接收循环耗时 73.587 ms。验收时应核对完整应答数、固件状态和系统开关，不能只看插件已激活。
+
+## MT7922 隔空投送双向实测
+
+**2026-12-27，主账户双向传输成功。** Mac 保持「仅限联系人」，先后收到 iPad 发来的两张照片。随后从 Mac 回传文件，iPad 也成功接收。
+
+### 从单向可用到双向传输
+
+Wi-Fi 驱动从 2.4.7 升级到 [AirportMtkWlan 2.4.8](https://github.com/Arxusion/AirportMtkWlan/releases/tag/v2.4.8) 的 Tahoe AWDL 版本，蓝牙组件保持上表版本。单独升级后问题仍在。两端恢复可见后，Mac 可以发给 iPad，反向却一直显示「等待中」直到超时。iPad 能在「我的设备」中列出 Mac，但发送端日志提示没有可用的发送端点，Mac 同期也没有收到文件请求。
+
+在同一次开机中做了以下对照，期间没有更改 EFI、SMBIOS、ROM、驱动或网络设置。
+
+1. 新建本地普通用户，跳过 Apple 账户登录。在访达按 `⇧⌘R` 打开隔空投送，接收范围选「所有人」。
+2. 从 iPad 发起投送，在 iPad 输入 Mac 显示的隔空投送代码。临时用户两次接收并完成导入。
+3. 切回原登录账户，保持「仅限联系人」，用同一台 iPad 验证收发两个方向。
+
+### 怎样判断是否恢复
+
+| 阶段 | 本机观察 |
+|---|---|
+| 失败时 | 蓝牙发现和 Bonjour 就绪，iPad 能选中 Mac，传输请求未到达 |
+| 主账户接收 | 两次都通过发送方身份验证，经 `awdl0` 收到 `ASK` 和 `UPLOAD`，收齐数据并完成导入 |
+| 主账户回传 | 经 `awdl0` 上的 QUIC/UDP 发送，收到 `UPLOAD` 回执，iPad 实际收到文件 |
+
+切回主账户后，系统仍记录了 `IDSPseudonymErrorDomain Code=400`（`Invalid URI`），随后双向传输成功。仅凭这条警告无法判定隔空投送不可用，也没有证据表明本机需要更换三码。
+
+这轮测试同时发生了代码配对、用户会话重建和接收服务重新发布，尚无法确定哪一步起了决定性作用。复现时建议使用无隐私的小文件，测试后恢复原接收范围。重启后能否保持、睡眠唤醒后的稳定性及大文件传输仍待验证。
 
 ## 麦克风授权与 NMTrust 两阶段迁移
 
